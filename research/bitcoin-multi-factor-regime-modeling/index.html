@@ -31,8 +31,8 @@
         <a href="#signals">Analyze signals</a>
         <a href="#composite">Composite score</a>
         <a href="#strategy">Form the strategy</a>
-        <a href="#forward-test">Out-of-sample simulation</a>
         <a href="#results">Results</a>
+        <a href="#forward-test">Out-of-sample simulation</a>
       </nav>
     </aside>
 
@@ -138,8 +138,30 @@
         <p class="method-note" data-content-text="strategy_note">Backtest convention: T+1 execution · 0.1% one-way transaction cost · long or cash only.</p>
       </section>
 
+      <section class="article-section" id="results">
+        <span class="section-kicker">05 / RESULTS</span>
+        <h2>Higher risk-adjusted performance with a smaller drawdown</h2>
+        <div class="signal-block result-figure" data-content-figure="4">
+          <span class="signal-label" data-figure-kicker>Backtest comparison</span>
+          <h3 data-figure-title>Regime strategy vs. Bitcoin buy-and-hold</h3>
+          <p class="signal-insight" data-figure-insight>The strategy preserved comparable upside while materially reducing the depth of losses.</p>
+          <figure class="figure"><button type="button" data-lightbox="/assets/btc_three_factor_low_mid_high_ema_2021_simple_en.png" aria-label="Enlarge strategy results chart"><img src="/assets/btc_three_factor_low_mid_high_ema_2021_simple_en.png" alt="Bitcoin regime strategy compared with buy-and-hold since 2021" loading="lazy" /></button><figcaption>Evaluation window: January 2021 to August 2026. Select to enlarge.</figcaption></figure>
+        </div>
+        <div class="table-wrap results-wrap">
+          <table class="research-table results-table">
+            <thead><tr><th>Approach</th><th>Cumulative return</th><th>Maximum drawdown</th><th>Sharpe</th><th>Calmar</th></tr></thead>
+            <tbody data-content-list="result_rows">
+              <tr><td>Combined strategy</td><td>+182%</td><td>−19%</td><td>0.97</td><td>1.75</td></tr>
+              <tr><td>BTC buy-and-hold</td><td>+168%</td><td>−58%</td><td>0.53</td><td>0.52</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="result-callout" data-content-text="result_summary">The strategy improved Sharpe from 0.53 to 0.97 and Calmar from 0.52 to 1.75, while reducing maximum drawdown from 58% to 19%.</p>
+        <p class="method-note">Returns and drawdowns are shown as percentages. Sharpe is annualized at 365 days; Calmar uses simple annualized return.</p>
+      </section>
+
       <section class="article-section btc-forward" id="forward-test">
-        <span class="section-kicker">05 / OUT-OF-SAMPLE SIMULATION</span>
+        <span class="section-kicker">06 / OUT-OF-SAMPLE SIMULATION</span>
         <h2>TradingView simulation vs. Bitcoin</h2>
         <p class="section-intro">I ran the strategy on Binance.com’s BTCUSDT daily chart for the period after the historical study. The replay started with 100,000 USDT, filled signals at the next daily open, and charged 0.1% per side. The three factor inputs were held fixed, so the replay stayed in the mid zone. It entered when the EMA20/EMA50 gap exceeded 4% and estimated turnover cleared its 30-day average, then exited when the gap fell to 4% or below.</p>
 
@@ -173,28 +195,6 @@
         </figure>
 
         <p class="method-note"><strong>Valuation.</strong> I reconstructed equity from the TradingView fills and fees, marking the open position at each Binance.com close. Buy-and-hold uses those same closing prices before fees. The replay estimates turnover as closing price × BTC volume. <a href="https://developers.binance.com/docs/binance-spot-api-docs/rest-api/market-data-endpoints#klinecandlestick-data">Closing-price source</a></p>
-      </section>
-
-      <section class="article-section" id="results">
-        <span class="section-kicker">06 / RESULTS</span>
-        <h2>Higher risk-adjusted performance with a smaller drawdown</h2>
-        <div class="signal-block result-figure" data-content-figure="4">
-          <span class="signal-label" data-figure-kicker>Backtest comparison</span>
-          <h3 data-figure-title>Regime strategy vs. Bitcoin buy-and-hold</h3>
-          <p class="signal-insight" data-figure-insight>The strategy preserved comparable upside while materially reducing the depth of losses.</p>
-          <figure class="figure"><button type="button" data-lightbox="/assets/btc_three_factor_low_mid_high_ema_2021_simple_en.png" aria-label="Enlarge strategy results chart"><img src="/assets/btc_three_factor_low_mid_high_ema_2021_simple_en.png" alt="Bitcoin regime strategy compared with buy-and-hold since 2021" loading="lazy" /></button><figcaption>Evaluation window: January 2021 to August 2026. Select to enlarge.</figcaption></figure>
-        </div>
-        <div class="table-wrap results-wrap">
-          <table class="research-table results-table">
-            <thead><tr><th>Approach</th><th>Cumulative return</th><th>Maximum drawdown</th><th>Sharpe</th><th>Calmar</th></tr></thead>
-            <tbody data-content-list="result_rows">
-              <tr><td>Combined strategy</td><td>+182%</td><td>−19%</td><td>0.97</td><td>1.75</td></tr>
-              <tr><td>BTC buy-and-hold</td><td>+168%</td><td>−58%</td><td>0.53</td><td>0.52</td></tr>
-            </tbody>
-          </table>
-        </div>
-        <p class="result-callout" data-content-text="result_summary">The strategy improved Sharpe from 0.53 to 0.97 and Calmar from 0.52 to 1.75, while reducing maximum drawdown from 58% to 19%.</p>
-        <p class="method-note">Returns and drawdowns are shown as percentages. Sharpe is annualized at 365 days; Calmar uses simple annualized return.</p>
       </section>
 
       <footer class="article-footer"><p data-content-text="footer_text">For research and educational purposes only. This is not investment advice.</p></footer>
