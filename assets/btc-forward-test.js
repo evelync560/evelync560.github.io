@@ -14,10 +14,12 @@
   });
   const priceLabel = new Intl.NumberFormat('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const zoneNames = { low: 'Low', mid: 'Mid', high: 'High' };
+  const scoreZone = (score) => score < 40 ? 'low' : score < 70 ? 'mid' : 'high';
   const oneDayMs = 86400000;
   let plot;
   let selected;
   let rows;
+  let zoneRuns;
   let fills;
   let minimum;
   let maximum;
@@ -50,13 +52,16 @@
     const xAt = (index) => left + index * stepX;
 
     const yAt = (value) => bottom - (value - minimum) / (maximum - minimum) * (bottom - top);
-    const zone = rows[0].zone;
-    context.fillStyle = color('--zone-' + zone + '-bg');
-    context.fillRect(left, top, right - left, bottom - top);
-    context.globalAlpha = 0.7;
-    context.fillStyle = color('--zone-' + zone + '-ink');
-    context.fillRect(left, bottom + 3, right - left, 7);
-    context.globalAlpha = 1;
+    zoneRuns.forEach(({ zone, start, end }) => {
+      const from = Math.max(left, xAt(start - 0.5));
+      const to = Math.min(right, xAt(end - 0.5));
+      context.fillStyle = color('--zone-' + zone + '-bg');
+      context.fillRect(from, top, to - from, bottom - top);
+      context.globalAlpha = 0.7;
+      context.fillStyle = color('--zone-' + zone + '-ink');
+      context.fillRect(from, bottom + 3, to - from, 7);
+      context.globalAlpha = 1;
+    });
 
     context.font = '11px Inter, system-ui, sans-serif';
     context.textBaseline = 'middle';
@@ -148,7 +153,7 @@
       fullDate.format(point.time),
       'Strategy ' + returnLabel.format(point.strategy / 100 - 1),
       'BTC ' + returnLabel.format(point.benchmark / 100 - 1),
-      zoneNames[point.zone] + ' zone',
+      zoneNames[point.zone] + ' zone (' + point.score + '/100)',
       point.invested ? 'Holding BTC' : 'In cash',
     ];
     if (fill) details.push((fill.side === 'buy' ? 'Buy ' : 'Sell ') + priceLabel.format(fill.price) + ' USDT');
@@ -167,14 +172,22 @@
     const response = await fetch(card.dataset.source, { cache: 'no-cache' });
     if (!response.ok || !context) throw new Error('Chart unavailable');
     const payload = await response.json();
-    rows = payload.rows.map(([date, strategy, benchmark, zone, invested]) => ({
-      date, time: new Date(date + 'T00:00:00Z'), strategy, benchmark, zone, invested,
+    rows = payload.rows.map(([date, strategy, benchmark, zone, invested, score]) => ({
+      date, time: new Date(date + 'T00:00:00Z'), strategy, benchmark, zone, invested, score,
     }));
     if (rows.length < 2 || rows.some((row, index) => (
       ![row.time.valueOf(), row.strategy, row.benchmark].every(Number.isFinite)
       || (index > 0 && row.time - rows[index - 1].time !== oneDayMs)
-      || !Object.hasOwn(zoneNames, row.zone) || row.zone !== rows[0].zone
+      || !Number.isInteger(row.score) || row.score < 0 || row.score > 100
+      || row.zone !== scoreZone(row.score)
     ))) throw new Error('Chart contains incomplete or misaligned values');
+
+    zoneRuns = [];
+    rows.forEach(({ zone }, index) => {
+      const previous = zoneRuns[zoneRuns.length - 1];
+      if (previous && previous.zone === zone) previous.end = index + 1;
+      else zoneRuns.push({ zone, start: index, end: index + 1 });
+    });
 
     const values = rows.flatMap((point) => [point.strategy, point.benchmark]);
     minimum = Math.floor(Math.min(...values) / 10) * 10;
