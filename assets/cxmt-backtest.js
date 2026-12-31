@@ -271,13 +271,23 @@
   function tradeChart(canvas, trade) {
     const { rows, entry, exit } = trade;
     const session = (t) => t.slice(0, 10) + (t.slice(11) <= '11:30' ? ' morning' : ' afternoon');
+    const startOfBar = (timestamp) => {
+      const close = Date.parse(timestamp.replace(' ', 'T') + ':00Z');
+      return new Date(close - 5 * 60 * 1000).toISOString().slice(11, 16);
+    };
     chartFrame(canvas, ({ ctx, width, height, color, active }) => {
-      const left = 34, right = width - 12, top = 22, bottom = height - 34;
-      const layout = seriesGeometry(rows, left, right, (row, i) => ({
-        title: row[0] + ' Beijing',
-        rows: [['Basis Z-score', number(row[1])], ['Price basis', signed(row[2]) + '%'],
-          ...(i === entry || i === exit ? [['Pair action', i === entry ? 'Enter' : 'Exit']] : [])],
-      }));
+      const left = 34, right = width - 12, top = 22, bottom = height - 72;
+      const fillLane = bottom + 20;
+      const layout = seriesGeometry(rows, left, right, (row, i) => {
+        const time = row[0].slice(11);
+        const action = i === entry ? 'entry' : i === exit ? 'exit' : null;
+        return {
+          title: row[0] + ' Beijing',
+          rows: [['Signal bar', startOfBar(row[0]) + '–' + time],
+            ['Z-score at close', number(row[1])], ['Price basis at close', signed(row[2]) + '%'],
+            ...(action ? [['Simulated ' + action, time + ' next-bar open']] : [])],
+        };
+      });
       const x = layout.x;
       const z = rows.map((r) => r[1]);
       ctx.fillStyle = color['accent-soft'];
@@ -291,18 +301,29 @@
         ctx.fillText(label, right - 2, y(limit) - 8);
       });
       series(ctx, rows, 1, x, y, color.accent, { breakAt: (a, b) => session(a[0]) !== session(b[0]) });
+      stroke(ctx, left, fillLane, right, fillLane, color.line);
       [[entry, 'Entry', color.positive], [exit, 'Exit', color.accent]].forEach(([i, label, ink]) => {
-        dot(ctx, x(i), y(rows[i][1]), ink, color.bg, 4.5);
+        const pointX = x(i);
+        const signalY = y(rows[i][1]);
+        const alignRight = pointX > width * .7;
+        const textX = pointX + (alignRight ? -8 : 8);
+        stroke(ctx, pointX, signalY, pointX, fillLane, ink, [2, 4]);
+        dot(ctx, pointX, signalY, ink, color.bg, 4.5);
+        ctx.fillStyle = color.bg;
+        ctx.fillRect(pointX - 3.5, fillLane - 3.5, 7, 7);
+        ctx.strokeStyle = ink;
+        ctx.strokeRect(pointX - 3.5, fillLane - 3.5, 7, 7);
         ctx.fillStyle = ink;
-        ctx.textAlign = x(i) > width * .7 ? 'right' : 'left';
-        ctx.fillText(label, x(i) + (x(i) > width * .7 ? -7 : 7), y(rows[i][1]) + 12);
+        ctx.textAlign = alignRight ? 'right' : 'left';
+        ctx.fillText(label + ' signal', textX, signalY + 12);
+        ctx.fillText(label + ' fill ' + rows[i][0].slice(11), textX, fillLane);
       });
       const nextDay = rows.findIndex((row) => row[0].slice(0, 10) !== rows[0][0].slice(0, 10));
       stroke(ctx, x(nextDay - .5), top, x(nextDay - .5), bottom, color.muted, [2, 4]);
       ctx.fillStyle = color.muted;
       ctx.textAlign = 'center';
-      ctx.fillText('Nov 12', x((nextDay - 1) / 2), bottom + 17);
-      ctx.fillText('Nov 13', x((nextDay + rows.length - 1) / 2), bottom + 17);
+      ctx.fillText('Nov 12', x((nextDay - 1) / 2), fillLane + 23);
+      ctx.fillText('Nov 13', x((nextDay + rows.length - 1) / 2), fillLane + 23);
       if (active >= 0) {
         stroke(ctx, x(active), top, x(active), bottom, color.muted, [3, 3]);
         dot(ctx, x(active), y(rows[active][1]), color.accent, color.bg);
