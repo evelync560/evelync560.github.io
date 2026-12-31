@@ -569,3 +569,31 @@ dialog img { width: 100%; height: auto; }
   html { scroll-behavior: auto; }
   * { transition: none !important; }
 }
+
+/* CXMT out-of-sample charts */
+.backtest-card { margin-inline: 0; }
+.backtest-nav-stage { height: clamp(300px, 43vw, 407px); }
+.backtest-detail-stage { height: 256px; }
+.backtest-chart-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 16px;
+}
+.backtest-card canvas:focus-visible,
+[data-cxmt-chart] canvas:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.legend-strategy { background: var(--accent); }
+.legend-benchmark { background: var(--muted); }
+.chart-legend .legend-prior-test { height: 9px; background: var(--accent-soft); border: 1px solid var(--accent); }
+.chart-legend [hidden] { display: none; }
+.backtest-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@media (max-width: 670px) {
+  .backtest-chart-grid { grid-template-columns: 1fr; gap: 0; }
+}

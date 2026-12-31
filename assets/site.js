@@ -359,25 +359,34 @@ const initCxmtInteractiveChart = async () => {
     }));
     const cutoff = payload.meta.research_cutoff;
     const state = { range: 'full', rows: allRows, hover: -1, plot: null };
+    const keyboardValue = document.createElement('span');
+    keyboardValue.className = 'backtest-sr';
+    keyboardValue.setAttribute('role', 'status');
+    stage.append(keyboardValue);
+    const session = (row) => row.date + (row.time.slice(11) < '12:00' ? ' morning' : ' afternoon');
 
     const css = (name, fallback) => getComputedStyle(document.body).getPropertyValue(name).trim() || fallback;
     const compactDate = (value) => {
       const [, month, day] = value.split('-');
       return `${month}/${day}`;
     };
-    const visibleRows = () => {
-      if (state.range === 'research') return allRows.filter((row) => row.time <= cutoff);
-      if (state.range === 'oos') return allRows.filter((row) => row.time > cutoff);
-      return allRows;
+    const ranges = {
+      full: allRows,
+      research: allRows.filter((row) => row.time < cutoff),
+      oos: allRows.filter((row) => row.time >= cutoff),
     };
 
     const draw = () => {
-      state.rows = visibleRows();
-      const width = Math.max(320, stage.clientWidth);
+      const width = stage.clientWidth;
+      if (!width) return;
       const height = Math.max(360, stage.clientHeight);
       const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
-      canvas.width = Math.round(width * dpr);
-      canvas.height = Math.round(height * dpr);
+      const pixelWidth = Math.round(width * dpr);
+      const pixelHeight = Math.round(height * dpr);
+      if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
+        canvas.width = pixelWidth;
+        canvas.height = pixelHeight;
+      }
       const context = canvas.getContext('2d');
       context.setTransform(dpr, 0, 0, dpr, 0, 0);
       context.clearRect(0, 0, width, height);
@@ -457,7 +466,7 @@ const initCxmtInteractiveChart = async () => {
         rows.forEach((row, index) => {
           const x = xAt(index);
           const y = yScale(row[key]);
-          if (index === 0 || row.date !== rows[index - 1].date) context.moveTo(x, y);
+          if (index === 0 || session(row) !== session(rows[index - 1])) context.moveTo(x, y);
           else context.lineTo(x, y);
         });
         context.stroke();
@@ -489,7 +498,7 @@ const initCxmtInteractiveChart = async () => {
         context.fillStyle = colors.accent;
         context.font = '600 9px Inter, ui-sans-serif, sans-serif';
         context.textAlign = cutoffX > width * .78 ? 'right' : 'left';
-        context.fillText('RESEARCH CUTOFF', cutoffX + (cutoffX > width * .78 ? -5 : 5), plot.priceTop + 8);
+        context.fillText('OUT-OF-SAMPLE START', cutoffX + (cutoffX > width * .78 ? -5 : 5), plot.priceTop + 8);
         context.restore();
       }
 
@@ -521,6 +530,24 @@ const initCxmtInteractiveChart = async () => {
       }
     };
 
+    const clearTooltip = () => {
+      if (state.hover < 0) return;
+      state.hover = -1;
+      tooltip.hidden = true;
+      draw();
+    };
+    const inspectRow = (index, y) => {
+      const plot = state.plot;
+      state.hover = index;
+      const row = state.rows[index];
+      tooltip.innerHTML = `<strong>${row.time} Beijing</strong><span>A-share <b>¥${row.ashare.toFixed(2)}</b></span><span>Hyperliquid <b>¥${row.hyperliquid.toFixed(2)}</b></span><span>Basis <b>${row.basis >= 0 ? '+' : ''}${row.basis.toFixed(2)}%</b></span>`;
+      tooltip.hidden = false;
+      const x = plot.left + index / Math.max(1, state.rows.length - 1) * plot.width;
+      const side = x < stage.clientWidth / 2 ? x + 10 : x - tooltip.offsetWidth - 10;
+      tooltip.style.left = `${Math.max(0, Math.min(stage.clientWidth - tooltip.offsetWidth, side))}px`;
+      tooltip.style.top = `${Math.min(stage.clientHeight - tooltip.offsetHeight, Math.max(4, y - 42))}px`;
+      draw();
+    };
     const showTooltip = (event) => {
       const plot = state.plot;
       if (!plot || !state.rows.length) return;
@@ -528,32 +555,40 @@ const initCxmtInteractiveChart = async () => {
       const x = event.clientX - bounds.left;
       const y = event.clientY - bounds.top;
       if (x < plot.left || x > plot.right || y < plot.priceTop || y > plot.basisBottom) {
-        state.hover = -1;
-        tooltip.hidden = true;
-        draw();
+        if (state.hover >= 0) clearTooltip();
         return;
       }
-      state.hover = Math.max(0, Math.min(state.rows.length - 1, Math.round(((x - plot.left) / plot.width) * (state.rows.length - 1))));
-      const row = state.rows[state.hover];
-      tooltip.innerHTML = `<strong>${row.time} Beijing</strong><span>A-share <b>¥${row.ashare.toFixed(2)}</b></span><span>Hyperliquid <b>¥${row.hyperliquid.toFixed(2)}</b></span><span>Basis <b>${row.basis >= 0 ? '+' : ''}${row.basis.toFixed(2)}%</b></span>`;
-      tooltip.hidden = false;
-      const left = Math.min(stage.clientWidth - 176, Math.max(4, x + 13));
-      const top = Math.min(stage.clientHeight - 100, Math.max(4, y - 42));
-      tooltip.style.left = `${left}px`;
-      tooltip.style.top = `${top}px`;
-      draw();
+      const index = Math.round((x - plot.left) / plot.width * (state.rows.length - 1));
+      if (index !== state.hover) inspectRow(index, y);
     };
     canvas.addEventListener('pointermove', showTooltip);
-    canvas.addEventListener('pointerleave', () => {
-      state.hover = -1;
-      tooltip.hidden = true;
-      draw();
+    canvas.addEventListener('pointerdown', showTooltip);
+    canvas.addEventListener('pointerleave', (event) => {
+      if (event.pointerType !== 'touch' && document.activeElement !== canvas) clearTooltip();
+    });
+    canvas.addEventListener('blur', clearTooltip);
+    canvas.addEventListener('keydown', (event) => {
+      if (!state.plot || !state.rows.length || !['ArrowLeft', 'ArrowRight', 'Home', 'End', 'Escape'].includes(event.key)) return;
+      event.preventDefault();
+      const last = state.rows.length - 1;
+      if (event.key === 'Escape') {
+        clearTooltip();
+        keyboardValue.textContent = '';
+        return;
+      }
+      let index = 0;
+      if (event.key === 'End') index = last;
+      else if (event.key !== 'Home') index = Math.max(0, Math.min(last, state.hover + (event.key === 'ArrowRight' ? 1 : -1)));
+      inspectRow(index, 60);
+      keyboardValue.textContent = tooltip.innerText;
     });
     buttons.forEach((button) => {
       button.addEventListener('click', () => {
         state.range = button.dataset.chartRange;
+        state.rows = ranges[state.range];
         state.hover = -1;
         tooltip.hidden = true;
+        keyboardValue.textContent = '';
         buttons.forEach((item) => item.setAttribute('aria-pressed', String(item === button)));
         draw();
       });

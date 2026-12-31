@@ -84,9 +84,9 @@
       "title": "CXMT Cross-Market Arbitrage & Price Discovery",
       "summary": "A five-minute study of the CXMT A-share, Hyperliquid perpetual, funding mechanics, and implementable basis convergence.",
       "metrics": [
-        { "value": "4.08%", "label": "average discount" },
-        { "value": "20", "label": "OOS trades" },
-        { "value": "+0.73%", "label": "OOS net" }
+        { "value": "+3.00%", "label": "OOS net" },
+        { "value": "−1.34%", "label": "max drawdown" },
+        { "value": "65", "label": "closed trades" }
       ],
       "link": "/research/cxmt-cross-market-arbitrage/"
     }

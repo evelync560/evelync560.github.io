@@ -6,27 +6,27 @@
   "subtitle": "A five-minute study of Shanghai-listed CXMT, Hyperliquid's xyz:CXMT perpetual, and the funding mechanics that shape their price basis.",
   "summary_title": "Research summary",
   "summary_metrics": [
-    { "value": "4.08%", "label": "Average observed discount", "tone": "" },
-    { "value": "20", "label": "Out-of-sample trades", "tone": "positive" },
-    { "value": "+0.73%", "label": "Out-of-sample net return", "tone": "positive" }
+    { "value": "+3.00%", "label": "Out-of-sample net return", "tone": "positive" },
+    { "value": "−1.34%", "label": "Maximum daily drawdown", "tone": "" },
+    { "value": "65", "label": "Closed trades", "tone": "" }
   ],
   "summary_bullets": [
-    "Built an auditable five-minute data pipeline across Hyperliquid, JoinQuant, and Yahoo Finance, aligning cash and perpetual prices, time zones, and currency conversion.",
+    "Aligned 5,136 five-minute bars across the CXMT A-share, Hyperliquid perpetual, and USD/CNH from July 27 to December 30, 2026.",
     "Derived a basis mean-reversion hypothesis from HIP-3 oracle and funding mechanics, including the post-close decay of the oracle premium.",
-    "Backtested a cost-aware long-equity / short-perpetual strategy with T+1 restrictions, funding, execution costs, and out-of-sample monitoring."
+    "Tested an equal-notional long-equity and short-perpetual pair under T+1 with next-bar execution, funding and trading costs."
   ],
-  "data_title": "A synchronized five-minute panel across three venues",
+  "data_title": "A synchronized five-minute panel",
   "data_rows": [
     { "block": "Cash equity", "frequency": "5 min", "content": "Shanghai-listed CXMT 688825 close price", "source": "JoinQuant" },
-    { "block": "Perpetual", "frequency": "5 min", "content": "Hyperliquid xyz:CXMT price and funding", "source": "Hyperliquid" },
-    { "block": "FX", "frequency": "5 min aligned", "content": "USD/CNH conversion for a common CNY price", "source": "Yahoo Finance" },
+    { "block": "Perpetual", "frequency": "5 min", "content": "Hyperliquid xyz:CXMT price and funding", "source": "Hyperliquid, 0xArchive, Hydromancer" },
+    { "block": "FX", "frequency": "5 min aligned", "content": "USD/CNH conversion for a common CNY price", "source": "Yahoo Finance, Massive" },
     { "block": "Derived series", "frequency": "5 min", "content": "CNY-adjusted perpetual price, basis, funding carry, and costs", "source": "Calculated" }
   ],
-  "data_note": "The initial research window ran from July 27 to August 17, 2026. Observations after August 17 are treated as out of sample.",
+  "data_note": "The research window is July 27–August 14, 2026. The out-of-sample period begins at the August 17 open and ends December 30.",
   "basis_chart_title": "Actual five-minute prices and basis",
-  "basis_chart_caption": "Actual aligned closes from the workbook. Hover for bar-level values or use the range buttons to isolate the research window and out-of-sample period. Equal-width trading bars remove overnight gaps; lines break between trading days. Source: Hyperliquid, JoinQuant, and Yahoo Finance USD/CNH.",
-  "basis_in_sample": "Average perpetual discount: 4.08%",
-  "basis_out_sample": "The basis continued to narrow",
+  "basis_chart_caption": "Aligned closes and percentage basis. Select a date range and inspect the chart by hovering, tapping or using the arrow keys. The horizontal axis uses equal-width trading bars and breaks at lunch and between days.",
+  "basis_in_sample": "Average perpetual discount: 3.66%",
+  "basis_out_sample": "Average perpetual discount: 0.19%",
   "basis_explanation": "The perpetual and the A-share trade under different hours, settlement rules, and access constraints. The HIP-3 oracle links the two venues, but T+1 execution, limited shorting, funding, and fragmented liquidity prevent immediate convergence.",
   "funding_explanation": "xyz:CXMT is a HIP-3 builder-deployed perpetual operated by trade.xyz. Its oracle carries the external reference price on-chain and updates roughly every three seconds.",
   "funding_note": "After the A-share closes, the external anchor disappears. An EWMA pulls the oracle toward the executable market range; once IPD reaches zero, premium and funding also approach zero.",
@@ -46,13 +46,12 @@
     { "label": "1 · Signal", "detail": "Z-score the log basis against the previous 72 five-minute bars—about six hours of observed trading. Shift the rolling mean and volatility by one bar." },
     { "label": "2 · Enter", "detail": "At 1.2 ≤ Z < 3 and funding ≥ −0.05% per hour, buy the A-share and short equal-notional CXMT at the next bar's open." },
     { "label": "3 · Hold", "detail": "Under T+1, do not exit on the entry day. Carry both legs across sessions while waiting for the spread to mean-revert." },
-    { "label": "4 · Exit", "detail": "Exit when Z ≤ 0; stop when Z ≥ 3. Net return includes realized funding and 20 bps per completed pair trade." }
+    { "label": "4 · Exit", "detail": "After the entry day, exit when Z ≤ 0 or stop when Z ≥ 3. Execute on the next bar’s open." }
   ],
   "intraday_note": "The signal was highly profitable in the study, but mainland equity T+1 and short-sale limits make the assumed intraday execution impractical.",
   "interday_rule": "Apply the causal 72-bar signal to an equal-notional long A-share / short CXMT pair; execute on the next bar and allow overnight holding under T+1.",
   "interday_rows": [
-    { "sample": "In sample", "trades": "10", "win_rate": "60.0%", "basis": "+7.34%", "funding": "−6.07%", "cost": "−2.00%", "net": "−0.73%" },
-    { "sample": "Out of sample", "trades": "20", "win_rate": "65.0%", "basis": "+8.65%", "funding": "−3.92%", "cost": "−4.00%", "net": "+0.73%" }
+    { "sample": "Aug 17–Dec 30", "trades": "65", "win_rate": "70.8%", "basis": "+9.59%", "funding": "−0.09%", "cost": "−6.50%", "net": "+3.00%" }
   ],
   "continuation_rows": [
     { "approach": "2σ paired-arbitrage strategy", "result": "7 trades · +49.26% fixed-capital net · +11.22% annualized", "meaning": "Relative-value trading captured repeated convergence over a 4.42-year backtest; one trade remained open at −2.65%." },
