@@ -10,6 +10,12 @@
   --accent-soft: #fff7ed;
   --positive: #13795b;
   --negative: #b42318;
+  --zone-low-ink: #226b45;
+  --zone-mid-ink: #8a5a00;
+  --zone-high-ink: #9a3d34;
+  --zone-low-bg: #e9f6ef;
+  --zone-mid-bg: #fff4d6;
+  --zone-high-bg: #ffebe8;
   --content: 880px;
   --radius: 11px;
   --shadow: 0 8px 24px rgba(20, 27, 38, .06);
@@ -27,6 +33,12 @@
   --accent-soft: #2d2115;
   --positive: #74d8b4;
   --negative: #ff9b94;
+  --zone-low-ink: #8fe0b4;
+  --zone-mid-ink: #ffd580;
+  --zone-high-ink: #ffafa6;
+  --zone-low-bg: #173528;
+  --zone-mid-bg: #40300f;
+  --zone-high-bg: #44221f;
   --shadow: 0 10px 28px rgba(0, 0, 0, .24);
 }
 
@@ -308,12 +320,9 @@ h1 {
 .strategy-table th:nth-child(3) { width: 36%; }
 .strategy-table th, .strategy-table td { padding: 12px 14px; }
 .zone { display: inline-block; min-width: 46px; padding: 3px 8px; border-radius: 999px; font-size: .68rem; font-weight: 760; text-align: center; }
-.zone-low { color: #226b45; background: #e9f6ef; }
-.zone-mid { color: #8a5a00; background: #fff4d6; }
-.zone-high { color: #9a3d34; background: #ffebe8; }
-[data-theme="dark"] .zone-low { color: #8fe0b4; background: #173528; }
-[data-theme="dark"] .zone-mid { color: #ffd580; background: #40300f; }
-[data-theme="dark"] .zone-high { color: #ffafa6; background: #44221f; }
+.zone-low { color: var(--zone-low-ink); background: var(--zone-low-bg); }
+.zone-mid { color: var(--zone-mid-ink); background: var(--zone-mid-bg); }
+.zone-high { color: var(--zone-high-ink); background: var(--zone-high-bg); }
 .method-note { margin-top: 14px !important; color: var(--muted); font-size: .72rem; line-height: 1.55; }
 .results-wrap { margin-top: 28px; }
 .results-table td:not(:first-child) { white-space: nowrap; }
@@ -397,6 +406,37 @@ h1 {
 .chart-tooltip span { display: flex; justify-content: space-between; gap: 14px; color: var(--muted); }
 .chart-tooltip b { color: var(--ink); font-weight: 680; }
 .interactive-chart-caption { margin: 7px 0 0 !important; padding-top: 10px; border-top: 1px solid var(--line); color: var(--muted); font-size: .67rem; line-height: 1.5; }
+.btc-forward { --forward-blue: #315cc7; --forward-btc: #3d4654; }
+[data-theme="dark"] .btc-forward { --forward-blue: #8aa9ff; --forward-btc: #c7cdd8; }
+.forward-chart { margin-inline: 0; }
+.forward-chart .interactive-chart-header h3 { margin: 0; }
+.forward-returns { display: flex; gap: 16px; flex: 0 0 auto; margin: 0; }
+.forward-returns dt { font-size: .65rem; color: var(--muted); }
+.forward-returns dd { margin: 0; font-size: 1.15rem; line-height: 1.35; font-weight: 740; font-variant-numeric: tabular-nums; }
+.forward-returns div:first-child dd { color: var(--forward-blue); }
+.forward-legend { gap: 8px 13px; }
+.forward-legend .forward-key-strategy { background: var(--forward-blue); }
+.forward-legend .forward-key-btc { height: 0; border-bottom: 2px dashed var(--forward-btc); }
+.forward-legend .forward-key-low { --zone-mark: var(--zone-low-ink); --zone-fill: var(--zone-low-bg); }
+.forward-legend .forward-key-mid { --zone-mark: var(--zone-mid-ink); --zone-fill: var(--zone-mid-bg); }
+.forward-legend .forward-key-high { --zone-mark: var(--zone-high-ink); --zone-fill: var(--zone-high-bg); }
+.forward-legend :is(.forward-key-low, .forward-key-mid, .forward-key-high) {
+  height: 8px;
+  border-bottom: 2px solid var(--zone-mark);
+  background: var(--zone-fill);
+}
+.forward-chart .forward-stage { height: clamp(280px, 52vw, 365px); }
+.forward-detail { display: grid; grid-template-columns: max-content 1fr; gap: 3px 12px; padding: 7px 0 8px; }
+.forward-detail[hidden] { display: none; }
+.forward-detail label, .forward-detail output { font-size: .72rem; color: var(--muted); }
+.forward-detail input { width: 100%; margin: 0; accent-color: var(--forward-blue); }
+.forward-detail output { grid-column: 1 / -1; min-height: 2.8em; font-variant-numeric: tabular-nums; }
+.forward-chart-error { margin: 20px 0; color: var(--muted); font-size: .78rem; }
+@media (max-width: 650px) {
+  .forward-chart .interactive-chart-header { display: block; }
+  .forward-returns { margin-top: 10px; }
+  .forward-detail output { min-height: 4.2em; }
+}
 .basis-periods {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
