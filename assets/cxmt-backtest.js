@@ -267,68 +267,82 @@
     });
   }
 
-  function tradeChart(canvas, trade) {
-    const { rows, entry, exit } = trade;
-    const startOfBar = (timestamp) => {
-      const close = Date.parse(timestamp.replace(' ', 'T') + ':00Z');
-      return new Date(close - 5 * 60 * 1000).toISOString().slice(11, 16);
+  function tradeChart(figure, trade) {
+    const controls = [...figure.querySelectorAll('[data-trade-leg]')];
+    const units = figure.querySelector('[data-trade-units]');
+    const legs = {
+      stock: { column: 1, digits: 2, unit: 'CNY', name: 'CXMT A-share' },
+      perp: { column: 5, digits: 4, unit: 'USD', name: 'Hyperliquid perpetual' },
     };
-    chartFrame(canvas, ({ ctx, width, height, color, active }) => {
-      const left = 34, right = width - 12, top = 22, bottom = height - 72;
-      const fillLane = bottom + 20;
-      const layout = seriesGeometry(rows, left, right, (row, i) => {
-        const time = row[0].slice(11);
-        const action = i === entry ? 'entry' : i === exit ? 'exit' : null;
+    let leg = 'stock';
+
+    const renderers = [...figure.querySelectorAll('[data-trade-phase]')].map((canvas) => {
+      const { rows, signal, fill, z } = trade[canvas.dataset.tradePhase];
+      return chartFrame(canvas, ({ ctx, width, height, color, active }) => {
+        const { column, digits, unit } = legs[leg];
+        const left = leg === 'stock' ? 44 : 53, right = width - 7, top = 12, bottom = height - 40;
+        const step = (right - left) / rows.length;
+        const x = (i) => left + (i + .5) * step;
+        const high = Math.max(...rows.map((row) => row[column + 1]));
+        const low = Math.min(...rows.map((row) => row[column + 2]));
+        const padding = (high - low) * .11;
+        const signalColor = color.ink;
+        const fillColor = color.accent;
+        ctx.save();
+        ctx.globalAlpha = .06;
+        ctx.fillStyle = signalColor;
+        ctx.fillRect(x(signal) - step / 2, top, step, bottom - top);
+        ctx.restore();
+        ctx.fillStyle = color['accent-soft'];
+        ctx.fillRect(x(fill) - step / 2, top, step, bottom - top);
+        const y = plotGrid(ctx, { left, right, top, bottom }, [low - padding, high + padding], color, (v) => number(v, digits));
+        const bodyWidth = Math.min(19, step * .44);
+        rows.forEach((row, i) => {
+          const [open, high, low, close] = row.slice(column, column + 4);
+          const ink = close > open ? color.positive : close < open ? color.negative : color.muted;
+          stroke(ctx, x(i), y(high), x(i), y(low), ink);
+          ctx.fillStyle = ink;
+          ctx.fillRect(x(i) - bodyWidth / 2, Math.min(y(open), y(close)), bodyWidth, Math.max(2, Math.abs(y(open) - y(close))));
+          ctx.fillStyle = color.muted;
+          ctx.textAlign = 'center';
+          ctx.fillText(row[0].slice(11), x(i), bottom + 13);
+        });
+        if (active >= 0) stroke(ctx, x(active), top, x(active), bottom, color.muted, [2, 4]);
+
+        const closeY = y(rows[signal][column + 3]);
+        const openY = y(rows[fill][column]);
+        dot(ctx, x(signal), closeY, signalColor, color.bg, 4);
+        ctx.fillStyle = fillColor;
+        ctx.fillRect(x(fill) - 4, openY - 4, 8, 8);
+        ctx.strokeStyle = color.bg;
+        ctx.strokeRect(x(fill) - 4, openY - 4, 8, 8);
+        ctx.textAlign = 'center';
+        ctx.fillStyle = signalColor;
+        ctx.fillText('Signal', x(signal), bottom + 28);
+        ctx.fillStyle = fillColor;
+        ctx.fillText('Fill', x(fill), bottom + 28);
+
         return {
-          title: row[0] + ' Beijing',
-          rows: [['Signal bar', startOfBar(row[0]) + '–' + time],
-            ['Z-score at close', number(row[1])], ['Price basis at close', signed(row[2]) + '%'],
-            ...(action ? [['Simulated ' + action, time + ' next-bar open']] : []),
-            ...(i === exit ? [['Exit rule', '90-minute limit']] : [])],
+          count: rows.length,
+          pick: (offset) => offset < left || offset >= right ? -1 : Math.floor((offset - left) / step),
+          describe: (i) => {
+            const [time] = rows[i];
+            const close = new Date(Date.parse(time.replace(' ', 'T') + ':00Z') + 5 * 60 * 1000).toISOString().slice(11, 16);
+            const priceRows = ['Open', 'High', 'Low', 'Close'].map((label, j) =>
+              [label, number(rows[i][column + j], digits) + ' ' + unit]);
+            const action = i === signal ? [['Signal at close', close], ['Pair Z at close', number(z)]] :
+              i === fill ? [['Next-bar fill at open', time.slice(11)]] : [];
+            return { title: time + '–' + close + ' Beijing', x: x(i), rows: [...action, ...priceRows] };
+          },
         };
       });
-      const x = layout.x;
-      const z = rows.map((r) => r[1]);
-      ctx.fillStyle = color['accent-soft'];
-      ctx.fillRect(x(entry), top, x(exit) - x(entry), bottom - top);
-      const y = plotGrid(ctx, { left, right, top, bottom }, [Math.floor(Math.min(-1, ...z)), Math.ceil(Math.max(3.3, ...z))],
-        color, (v) => number(v, 1));
-      [[0, 'Reversion exit 0'], [1.2, 'Entry floor 1.2'], [3, 'Entry ceiling 3']].forEach(([limit, label]) => {
-        stroke(ctx, left, y(limit), right, y(limit), color.muted, [3, 4]);
-        ctx.fillStyle = color.muted;
-        ctx.textAlign = 'right';
-        ctx.fillText(label, right - 2, y(limit) - 8);
-      });
-      series(ctx, rows, 1, x, y, color.accent, { breakAt: (a, b) => sessionKey(a[0]) !== sessionKey(b[0]) });
-      stroke(ctx, left, fillLane, right, fillLane, color.line);
-      [[entry, 'Entry', color.positive], [exit, 'Exit', color.accent]].forEach(([i, label, ink]) => {
-        const pointX = x(i);
-        const signalY = y(rows[i][1]);
-        const alignRight = pointX > width * .7;
-        const textX = pointX + (alignRight ? -8 : 8);
-        stroke(ctx, pointX, signalY, pointX, fillLane, ink, [2, 4]);
-        dot(ctx, pointX, signalY, ink, color.bg, 4.5);
-        ctx.fillStyle = color.bg;
-        ctx.fillRect(pointX - 3.5, fillLane - 3.5, 7, 7);
-        ctx.strokeStyle = ink;
-        ctx.strokeRect(pointX - 3.5, fillLane - 3.5, 7, 7);
-        ctx.fillStyle = ink;
-        ctx.textAlign = alignRight ? 'right' : 'left';
-        ctx.fillText(label + ' signal', textX, signalY + 12);
-        ctx.fillText(label + ' fill ' + rows[i][0].slice(11), textX, fillLane);
-      });
-      const nextDay = rows.findIndex((row) => row[0].slice(0, 10) !== rows[0][0].slice(0, 10));
-      stroke(ctx, x(nextDay - .5), top, x(nextDay - .5), bottom, color.muted, [2, 4]);
-      ctx.fillStyle = color.muted;
-      ctx.textAlign = 'center';
-      ctx.fillText(dateLabel(rows[0][0]), x((nextDay - 1) / 2), fillLane + 23);
-      ctx.fillText(dateLabel(rows[nextDay][0]), x((nextDay + rows.length - 1) / 2), fillLane + 23);
-      if (active >= 0) {
-        stroke(ctx, x(active), top, x(active), bottom, color.muted, [3, 3]);
-        dot(ctx, x(active), y(rows[active][1]), color.accent, color.bg);
-      }
-      return layout;
     });
+    controls.forEach((button) => button.addEventListener('click', () => {
+      leg = button.dataset.tradeLeg;
+      for (const control of controls) control.setAttribute('aria-pressed', String(control === button));
+      units.textContent = legs[leg].name + ' · ' + legs[leg].unit;
+      renderers.forEach((render) => render());
+    }));
   }
 
   function researchChart(canvas, research, first, last) {
@@ -422,7 +436,7 @@
       const get = (type) => section.querySelector('[data-backtest-chart="' + type + '"]');
       equityChart(get('nav'), nav);
       attributionChart(get('waterfall'), attribution);
-      tradeChart(get('trade'), trade);
+      tradeChart(section.querySelector('[data-cxmt-trade-example]'), trade);
       document.querySelectorAll('[data-research-bars]').forEach((canvas) => {
         const [first, last] = canvas.dataset.researchBars.split(':').map(Number);
         researchChart(canvas, research, first, last);
