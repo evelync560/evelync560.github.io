@@ -7,7 +7,7 @@
   <meta name="color-scheme" content="light dark" />
   <title>CXMT Cross-Market Arbitrage · Evelyn Chen</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='29' fill='%23315cc7'/%3E%3Cpath d='M18 21h28v7H18zm0 15h28v7H18z' fill='white'/%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="/assets/academic.css?v=cxmt-candles-20270101" />
+  <link rel="stylesheet" href="/assets/academic.css?v=cxmt-trade-zscore-20270101" />
 </head>
 <body class="project-cxmt" data-content-source="/content/cxmt.json">
   <header class="site-header">
@@ -164,7 +164,7 @@
         </div>
       </section>
 
-      <div id="backtest" data-cxmt-backtest data-source="/assets/cxmt-t1-backtest.json?v=cxmt-candles-20270101">
+      <div id="backtest" data-cxmt-backtest data-source="/assets/cxmt-t1-backtest.json?v=cxmt-trade-zscore-20270101">
         <span class="section-kicker">05 / BACKTEST</span>
         <section class="article-section backtest-in-sample" id="in-sample" aria-labelledby="cxmt-research-title">
           <h2 id="cxmt-research-title">In-sample T+1 trade signals</h2>
@@ -250,14 +250,31 @@
               <div>
                 <h3 id="cxmt-trade-title">A profitable trade, bar by bar</h3>
                 <p>September 9–10, 2026 · Five-minute bars · Beijing time</p>
-                <p class="backtest-candle-units" data-trade-units>CXMT A-share · CNY</p>
+                <p class="backtest-candle-units" data-trade-units>Log-basis Z-score at each bar’s close</p>
               </div>
-              <div class="chart-range-controls" role="group" aria-label="Price series">
-                <button type="button" data-trade-leg="stock" aria-pressed="true">A-share</button>
-                <button type="button" data-trade-leg="perp" aria-pressed="false">Perpetual</button>
+              <div class="chart-range-controls" role="group" aria-label="Trade chart view">
+                <button type="button" data-trade-view="z" aria-pressed="true">Z-score</button>
+                <button type="button" data-trade-view="stock" aria-pressed="false">A-share</button>
+                <button type="button" data-trade-view="perp" aria-pressed="false">Perpetual</button>
               </div>
             </div>
-            <div class="backtest-candle-grid">
+            <div data-trade-z-view>
+              <div class="chart-legend backtest-z-legend">
+                <span><i class="legend-strategy"></i>Z-score</span>
+                <span><i class="legend-entry-band"></i>Entry bounds 1.2 and 3</span>
+                <span><b class="backtest-z-signal" aria-hidden="true">●</b>Signal close</span>
+                <span><b class="backtest-z-fill" aria-hidden="true">■</b>Next-bar open</span>
+              </div>
+              <div class="interactive-chart-stage backtest-z-stage">
+                <canvas data-trade-z-chart tabindex="0" role="img" aria-label="Trade Z-score with entry and exit signals and next-bar fills" aria-describedby="cxmt-trade-caption"></canvas>
+                <div class="chart-tooltip" hidden></div>
+              </div>
+              <div class="backtest-z-timing">
+                <p><strong>Entry</strong> 10:40–10:45 close → 10:45–10:50 open</p>
+                <p><strong>Exit</strong> 09:30–09:35 close → 09:35–09:40 open</p>
+              </div>
+            </div>
+            <div class="backtest-candle-grid" data-trade-price-view hidden>
               <div>
                 <h4 id="cxmt-candle-entry">Entry · September 9</h4>
                 <p>10:40–10:45 close → 10:45–10:50 open</p>
@@ -275,7 +292,7 @@
                 </div>
               </div>
             </div>
-            <figcaption id="cxmt-trade-caption" class="interactive-chart-caption">Circles mark the signal candle’s close. Squares mark the following candle’s open, where both legs were simulated to fill. The pair entered with Z = 1.31 and exited on basis reversion with Z = −4.99. Net contribution was <strong>+0.63 percentage points</strong> on combined notional after funding and trading costs.</figcaption>
+            <figcaption id="cxmt-trade-caption" class="interactive-chart-caption">Circles mark the bar-close signals and squares mark simulated fills on the following bar’s open. The close and next open share a clock time and appear in separate bar positions. Entry triggered at Z = 1.31. Exit triggered at Z = −4.99 under the Z ≤ 0 reversion rule. Net contribution after funding and trading costs was <strong>+0.63 percentage points</strong> on combined notional.</figcaption>
           </figure>
 
           <div class="table-wrap compact-table-wrap">
@@ -309,6 +326,6 @@
     </article>
   </main>
   <script src="/assets/site.js?v=cxmt-oos-20261230"></script>
-  <script src="/assets/cxmt-backtest.js?v=cxmt-candles-20270101"></script>
+  <script src="/assets/cxmt-backtest.js?v=cxmt-trade-zscore-20270101"></script>
 </body>
 </html>

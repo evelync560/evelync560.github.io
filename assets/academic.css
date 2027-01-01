@@ -649,7 +649,7 @@ dialog img { width: 100%; height: auto; }
 }
 .backtest-research-legend .legend-log-basis { background: var(--ink); }
 .backtest-research-legend .legend-rolling-mean { background: var(--muted); }
-.backtest-research-legend .legend-entry-band { background: repeating-linear-gradient(90deg, var(--positive) 0 4px, transparent 4px 6px); }
+.chart-legend .legend-entry-band { background: repeating-linear-gradient(90deg, var(--positive) 0 4px, transparent 4px 6px); }
 .legend-entry-signal { color: var(--positive); }
 .legend-reversion-signal { color: var(--accent); }
 .legend-time-signal { color: var(--negative); }
@@ -663,7 +663,15 @@ dialog img { width: 100%; height: auto; }
 }
 .backtest-candle-grid h4 { margin: 0; font-size: .86rem; }
 .backtest-candle-grid p { margin: 2px 0 0; color: var(--muted); font-size: .68rem; }
+.backtest-candle-grid[hidden] { display: none; }
 .backtest-candle-stage { height: 183px; }
+.backtest-z-stage { height: clamp(210px, 35vw, 258px); }
+.backtest-z-legend { gap: 5px 12px; }
+.backtest-z-timing { display: flex; flex-wrap: wrap; gap: 2px 16px; }
+.backtest-z-timing p { margin: 0; color: var(--muted); font-size: .67rem; }
+.backtest-z-timing strong { margin-right: 4px; color: var(--ink); }
+.backtest-z-signal { color: var(--ink); }
+.backtest-z-fill { color: var(--accent); }
 .backtest-card canvas:focus-visible,
 [data-cxmt-chart] canvas:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .legend-strategy { background: var(--accent); }

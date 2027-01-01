@@ -267,8 +267,67 @@
     });
   }
 
+  function tradeZChart(canvas, timeline) {
+    const { rows, entrySignal, entryFill, exitSignal, exitFill } = timeline;
+    const signals = new Map([[entrySignal, 'Entry'], [exitSignal, 'Exit']]);
+    const fills = new Map([[entryFill, 'Entry'], [exitFill, 'Exit']]);
+    const nextDay = rows.findIndex((row) => row[0].slice(0, 10) !== rows[0][0].slice(0, 10));
+    const scores = rows.map((row) => row[2]);
+    const limits = [Math.floor(Math.min(0, ...scores)), Math.ceil(Math.max(3, ...scores))];
+    return chartFrame(canvas, ({ ctx, width, height, color, active }) => {
+      const left = 35, right = width - 11, top = 12, bottom = height - 55;
+      const lane = bottom + 18;
+      const layout = seriesGeometry(rows, left, right, ([start, end, z, basis], i) => {
+        const signal = signals.get(i);
+        const fill = fills.get(i);
+        return {
+          title: start + '–' + end.slice(11) + ' Beijing',
+          rows: [
+            ...(signal ? [[signal + ' signal at close', end.slice(11)]] : []),
+            ...(fill ? [[fill + ' fill at open', start.slice(11)], ['Signal Z from prior bar', number(rows[i - 1][2])]] : []),
+            ['Z at this bar’s close', number(z)],
+            ['Price basis at close', signed(basis) + '%'],
+          ],
+        };
+      });
+      const x = layout.x;
+      const slot = x(1) - x(0);
+      const y = plotGrid(ctx, { left, right, top, bottom }, limits, color, (value) => number(value, 1));
+      [1.2, 3].forEach((level) => stroke(ctx, left, y(level), right, y(level), color.positive, [4, 3]));
+      fills.forEach((_, i) => {
+        ctx.fillStyle = color['accent-soft'];
+        ctx.fillRect(x(i) - slot / 2, top, slot, bottom - top);
+        stroke(ctx, x(i), bottom, x(i), lane, color.accent, [2, 3]);
+      });
+      stroke(ctx, x(nextDay - .5), top, x(nextDay - .5), bottom, color.muted, [2, 4]);
+      series(ctx, rows, 2, x, y, color.accent, { breakAt: (a, b) => sessionKey(a[0]) !== sessionKey(b[0]) });
+      stroke(ctx, left, lane, right, lane, color.line);
+      if (active >= 0) {
+        stroke(ctx, x(active), top, x(active), bottom, color.muted, [3, 3]);
+        dot(ctx, x(active), y(rows[active][2]), color.accent, color.bg);
+      }
+      signals.forEach((_, i) => dot(ctx, x(i), y(rows[i][2]), color.ink, color.bg, 4.3));
+      fills.forEach((label, i) => {
+        const point = x(i);
+        const before = point > width / 2;
+        ctx.fillStyle = color.accent;
+        ctx.fillRect(point - 3.5, lane - 3.5, 7, 7);
+        ctx.textAlign = before ? 'right' : 'left';
+        ctx.fillText(label + ' fill ' + rows[i][0].slice(11), point + (before ? -7 : 7), lane);
+      });
+      ctx.textAlign = 'center';
+      ctx.fillStyle = color.muted;
+      ctx.fillText(dateLabel(rows[0][0]), x((nextDay - 1) / 2), bottom + 40);
+      ctx.fillText(dateLabel(rows[nextDay][0]), x((nextDay + rows.length - 1) / 2), bottom + 40);
+      return layout;
+    });
+  }
+
   function tradeChart(figure, trade) {
-    const controls = [...figure.querySelectorAll('[data-trade-leg]')];
+    const controls = [...figure.querySelectorAll('[data-trade-view]')];
+    const zView = figure.querySelector('[data-trade-z-view]');
+    const priceView = figure.querySelector('[data-trade-price-view]');
+    const zRender = tradeZChart(zView.querySelector('canvas'), trade.timeline);
     const units = figure.querySelector('[data-trade-units]');
     const legs = {
       stock: { column: 1, digits: 2, unit: 'CNY', name: 'CXMT A-share' },
@@ -338,10 +397,19 @@
       });
     });
     controls.forEach((button) => button.addEventListener('click', () => {
-      leg = button.dataset.tradeLeg;
+      const view = button.dataset.tradeView;
       for (const control of controls) control.setAttribute('aria-pressed', String(control === button));
-      units.textContent = legs[leg].name + ' · ' + legs[leg].unit;
-      renderers.forEach((render) => render());
+      const showZ = view === 'z';
+      zView.hidden = !showZ;
+      priceView.hidden = showZ;
+      if (showZ) {
+        units.textContent = 'Log-basis Z-score at each bar’s close';
+        zRender();
+      } else {
+        leg = view;
+        units.textContent = legs[leg].name + ' · ' + legs[leg].unit;
+        renderers.forEach((render) => render());
+      }
     }));
   }
 
