@@ -633,7 +633,6 @@ dialog img { width: 100%; height: auto; }
 [data-cxmt-chart] canvas:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .legend-strategy { background: var(--accent); }
 .legend-benchmark { background: var(--muted); }
-.chart-legend .legend-prior-test { height: 9px; background: var(--accent-soft); border: 1px solid var(--accent); }
 .chart-legend [hidden] { display: none; }
 .backtest-sr {
   position: absolute;

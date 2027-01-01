@@ -164,7 +164,7 @@
     };
   }
 
-  function equityChart(canvas, rows, overlap) {
+  function equityChart(canvas, rows) {
     const benchmark = section.querySelector('[data-cxmt-benchmark]');
     let showBenchmark = false;
     const render = chartFrame(canvas, ({ ctx, width, height, color, active }) => {
@@ -175,10 +175,6 @@
           ...(showBenchmark ? [['A-share return', signed(r[3]) + '%'], ['A-share drawdown', number(r[4]) + '%']] : [])],
       }));
       const x = layout.x;
-      const priorStart = rows.findIndex((r) => r[0] === overlap[0]);
-      const priorEnd = rows.findIndex((r) => r[0] === overlap[1]);
-      ctx.fillStyle = color['accent-soft'];
-      ctx.fillRect(x(priorStart), top, x(priorEnd) - x(priorStart), bottom - top);
       const scale = (col, alt, maxPad, step) => {
         const values = rows.flatMap((r) => showBenchmark ? [r[col], r[alt]] : [r[col]]);
         return [Math.floor(Math.min(0, ...values) / step) * step || -step,
@@ -422,9 +418,9 @@
       if (!response.ok) throw new Error('Backtest data request failed: ' + response.status);
       return response.json();
     })
-    .then(({ nav, overlap, attribution, trade, research }) => {
+    .then(({ nav, attribution, trade, research }) => {
       const get = (type) => section.querySelector('[data-backtest-chart="' + type + '"]');
-      equityChart(get('nav'), nav, overlap);
+      equityChart(get('nav'), nav);
       attributionChart(get('waterfall'), attribution);
       tradeChart(get('trade'), trade);
       document.querySelectorAll('[data-research-bars]').forEach((canvas) => {

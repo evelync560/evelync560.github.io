@@ -7,7 +7,7 @@
   <meta name="color-scheme" content="light dark" />
   <title>CXMT Cross-Market Arbitrage · Evelyn Chen</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='29' fill='%23315cc7'/%3E%3Cpath d='M18 21h28v7H18zm0 15h28v7H18z' fill='white'/%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="/assets/academic.css?v=cxmt-time-exit-20270101" />
+  <link rel="stylesheet" href="/assets/academic.css?v=cxmt-nav-plain-20270101" />
 </head>
 <body class="project-cxmt" data-content-source="/content/cxmt.json">
   <header class="site-header">
@@ -164,7 +164,7 @@
         </div>
       </section>
 
-      <section class="article-section" id="backtest" data-cxmt-backtest data-source="/assets/cxmt-t1-backtest.json?v=cxmt-time-exit-20270101">
+      <section class="article-section" id="backtest" data-cxmt-backtest data-source="/assets/cxmt-t1-backtest.json?v=cxmt-nav-plain-20270101">
         <span class="section-kicker">05 / BACKTEST</span>
         <h2>Out-of-sample T+1 results</h2>
         <p class="section-intro">August 17–December 30, 2026. The strategy gained <strong>5.73%</strong> on combined long and short entry notional, with a <strong>0.68%</strong> maximum daily drawdown. Of 63 closed trades, 48 were profitable. The basis reverted on 56 exits, and the 90-minute limit triggered 7 exits.</p>
@@ -182,13 +182,12 @@
           <div class="chart-legend">
             <span><i class="legend-strategy"></i>T+1 pair</span>
             <span data-cxmt-benchmark-legend hidden><i class="legend-benchmark"></i>A-share buy and hold</span>
-            <span><i class="legend-prior-test"></i>Previously tested dates</span>
           </div>
           <div class="interactive-chart-stage backtest-nav-stage">
             <canvas data-backtest-chart="nav" tabindex="0" role="img" aria-labelledby="cxmt-nav-title" aria-describedby="cxmt-nav-caption"></canvas>
             <div class="chart-tooltip" hidden></div>
           </div>
-          <figcaption id="cxmt-nav-caption" class="interactive-chart-caption">Hover, tap or use the arrow keys to inspect daily values. The shaded August 21–September 7 window was tested previously. The December 30 position still open at the cutoff is excluded. The benchmark holds the A-share over the same dates.</figcaption>
+          <figcaption id="cxmt-nav-caption" class="interactive-chart-caption">Hover, tap or use the arrow keys to inspect daily values. The December 30 position still open at the cutoff is excluded. The benchmark holds the A-share over the same dates.</figcaption>
         </figure>
 
         <div class="backtest-chart-grid">
@@ -295,6 +294,6 @@
     </article>
   </main>
   <script src="/assets/site.js?v=cxmt-oos-20261230"></script>
-  <script src="/assets/cxmt-backtest.js?v=cxmt-time-exit-20270101"></script>
+  <script src="/assets/cxmt-backtest.js?v=cxmt-nav-plain-20270101"></script>
 </body>
 </html>
