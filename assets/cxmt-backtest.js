@@ -6,6 +6,8 @@
   const signed = (value, digits = 2) => (value > 0 ? '+' : '') + number(value, digits);
   const dateLabel = (value) => value.slice(5, 10).replace('-', '/');
 
+  const sessionKey = (time) => time.slice(0, 10) + (time.slice(11) <= '11:30' ? ' morning' : ' afternoon');
+
   function chartFrame(canvas, draw) {
     const stage = canvas.parentElement;
     const tooltip = stage.querySelector('.chart-tooltip');
@@ -122,7 +124,8 @@
     ctx.save();
     ctx.beginPath();
     rows.forEach((row, i) => {
-      if (i === 0 || breakAt?.(row, rows[i - 1])) ctx.moveTo(x(i), y(row[column]));
+      if (!Number.isFinite(row[column])) return;
+      if (i === 0 || !Number.isFinite(rows[i - 1][column]) || breakAt?.(row, rows[i - 1])) ctx.moveTo(x(i), y(row[column]));
       else ctx.lineTo(x(i), y(row[column]));
     });
     ctx.lineWidth = 1.85;
@@ -270,7 +273,6 @@
 
   function tradeChart(canvas, trade) {
     const { rows, entry, exit } = trade;
-    const session = (t) => t.slice(0, 10) + (t.slice(11) <= '11:30' ? ' morning' : ' afternoon');
     const startOfBar = (timestamp) => {
       const close = Date.parse(timestamp.replace(' ', 'T') + ':00Z');
       return new Date(close - 5 * 60 * 1000).toISOString().slice(11, 16);
@@ -285,7 +287,8 @@
           title: row[0] + ' Beijing',
           rows: [['Signal bar', startOfBar(row[0]) + '–' + time],
             ['Z-score at close', number(row[1])], ['Price basis at close', signed(row[2]) + '%'],
-            ...(action ? [['Simulated ' + action, time + ' next-bar open']] : [])],
+            ...(action ? [['Simulated ' + action, time + ' next-bar open']] : []),
+            ...(i === exit ? [['Exit rule', '90-minute limit']] : [])],
         };
       });
       const x = layout.x;
@@ -294,13 +297,13 @@
       ctx.fillRect(x(entry), top, x(exit) - x(entry), bottom - top);
       const y = plotGrid(ctx, { left, right, top, bottom }, [Math.floor(Math.min(-1, ...z)), Math.ceil(Math.max(3.3, ...z))],
         color, (v) => number(v, 1));
-      [[0, 'Exit 0'], [1.2, 'Entry 1.2'], [3, 'Stop 3']].forEach(([limit, label]) => {
+      [[0, 'Reversion exit 0'], [1.2, 'Entry floor 1.2'], [3, 'Entry ceiling 3']].forEach(([limit, label]) => {
         stroke(ctx, left, y(limit), right, y(limit), color.muted, [3, 4]);
         ctx.fillStyle = color.muted;
         ctx.textAlign = 'right';
         ctx.fillText(label, right - 2, y(limit) - 8);
       });
-      series(ctx, rows, 1, x, y, color.accent, { breakAt: (a, b) => session(a[0]) !== session(b[0]) });
+      series(ctx, rows, 1, x, y, color.accent, { breakAt: (a, b) => sessionKey(a[0]) !== sessionKey(b[0]) });
       stroke(ctx, left, fillLane, right, fillLane, color.line);
       [[entry, 'Entry', color.positive], [exit, 'Exit', color.accent]].forEach(([i, label, ink]) => {
         const pointX = x(i);
@@ -322,11 +325,93 @@
       stroke(ctx, x(nextDay - .5), top, x(nextDay - .5), bottom, color.muted, [2, 4]);
       ctx.fillStyle = color.muted;
       ctx.textAlign = 'center';
-      ctx.fillText('Nov 12', x((nextDay - 1) / 2), fillLane + 23);
-      ctx.fillText('Nov 13', x((nextDay + rows.length - 1) / 2), fillLane + 23);
+      ctx.fillText(dateLabel(rows[0][0]), x((nextDay - 1) / 2), fillLane + 23);
+      ctx.fillText(dateLabel(rows[nextDay][0]), x((nextDay + rows.length - 1) / 2), fillLane + 23);
       if (active >= 0) {
         stroke(ctx, x(active), top, x(active), bottom, color.muted, [3, 3]);
         dot(ctx, x(active), y(rows[active][1]), color.accent, color.bg);
+      }
+      return layout;
+    });
+  }
+
+  function researchChart(canvas, research, first, last) {
+    const rows = research.rows.slice(first, last);
+    const positions = research.positions.filter((trade) => trade.entry < last && trade.exit >= first);
+    const signals = new Map(positions.flatMap((trade) => [
+      [trade.entrySignal, { trade, label: 'Entry', fill: trade.entry }],
+      [trade.exitSignal, { trade, label: trade.reason, fill: trade.exit }],
+    ]));
+    const days = rows.flatMap((row, i) => i === 0 || row[0].slice(0, 10) !== rows[i - 1][0].slice(0, 10) ? [i] : []);
+    const levels = rows.flatMap((row) => row.slice(1, 5).filter(Number.isFinite));
+
+    chartFrame(canvas, ({ ctx, width, height, color, active }) => {
+      const left = 42, right = width - 12, top = 14, bottom = height - 26;
+      const layout = seriesGeometry(rows, left, right, (row, i) => {
+        const signal = signals.get(first + i);
+        return {
+          title: row[0] + ' Beijing',
+          rows: [
+            ['Log basis at close', signed(row[1]) + '%'],
+            ...(row[2] === null ? [] : [
+              ['Rolling mean', signed(row[2]) + '%'],
+              ['Entry band', signed(row[3]) + '% to ' + signed(row[4]) + '%'],
+              ['Z-score at close', number(row[5])],
+            ]),
+            ...(signal ? [
+              ['Signal', '#' + signal.trade.id + ' ' + signal.label],
+              ['Next-bar fill', research.rows[signal.fill][0]],
+              ...(signal.label === 'Entry' ? [] : [['Trade net', signed(signal.trade.net) + '%']]),
+            ] : []),
+          ],
+        };
+      });
+      const x = layout.x;
+      const y = plotGrid(ctx, { left, right, top, bottom },
+        [Math.floor(Math.min(...levels)), Math.ceil(Math.max(...levels))], color, (v) => number(v, 1));
+      positions.forEach((trade) => {
+        const start = x(Math.max(0, trade.entry - first));
+        const end = x(Math.min(rows.length - 1, trade.exit - first));
+        ctx.save();
+        ctx.globalAlpha = .12;
+        ctx.fillStyle = trade.net >= 0 ? color.positive : color.negative;
+        ctx.fillRect(start, top, end - start, bottom - top);
+        ctx.restore();
+      });
+      ctx.fillStyle = color.muted;
+      ctx.textAlign = 'center';
+      days.forEach((start, i) => {
+        if (i > 0) stroke(ctx, x(start - .5), top, x(start - .5), bottom, color.line);
+        const end = (days[i + 1] ?? rows.length) - 1;
+        ctx.fillText(dateLabel(rows[start][0]), x((start + end) / 2), bottom + 14);
+      });
+      const breakAt = (a, b) => sessionKey(a[0]) !== sessionKey(b[0]);
+      series(ctx, rows, 2, x, y, color.muted, { breakAt });
+      series(ctx, rows, 3, x, y, color.positive, { dash: [5, 3], breakAt });
+      series(ctx, rows, 4, x, y, color.positive, { dash: [2, 4], breakAt });
+      series(ctx, rows, 1, x, y, color.ink, { breakAt });
+      signals.forEach(({ label }, index) => {
+        const i = index - first;
+        if (i < 0 || i >= rows.length) return;
+        const pointX = x(i), pointY = y(rows[i][1]);
+        if (label === 'Entry') {
+          ctx.beginPath();
+          ctx.moveTo(pointX, pointY - 5);
+          ctx.lineTo(pointX + 5, pointY + 4);
+          ctx.lineTo(pointX - 5, pointY + 4);
+          ctx.closePath();
+          ctx.fillStyle = color.positive;
+          ctx.fill();
+        } else if (label === 'Time exit') {
+          ctx.fillStyle = color.negative;
+          ctx.fillRect(pointX - 4, pointY - 4, 8, 8);
+        } else {
+          dot(ctx, pointX, pointY, color.accent, color.bg, 4.5);
+        }
+      });
+      if (active >= 0) {
+        stroke(ctx, x(active), top, x(active), bottom, color.muted, [3, 3]);
+        dot(ctx, x(active), y(rows[active][1]), color.ink, color.bg);
       }
       return layout;
     });
@@ -337,15 +422,19 @@
       if (!response.ok) throw new Error('Backtest data request failed: ' + response.status);
       return response.json();
     })
-    .then(({ nav, overlap, attribution, trade }) => {
+    .then(({ nav, overlap, attribution, trade, research }) => {
       const get = (type) => section.querySelector('[data-backtest-chart="' + type + '"]');
       equityChart(get('nav'), nav, overlap);
       attributionChart(get('waterfall'), attribution);
       tradeChart(get('trade'), trade);
+      document.querySelectorAll('[data-research-bars]').forEach((canvas) => {
+        const [first, last] = canvas.dataset.researchBars.split(':').map(Number);
+        researchChart(canvas, research, first, last);
+      });
     })
     .catch((error) => {
       console.warn(error);
-      section.querySelectorAll('.interactive-chart-stage').forEach((stage) => {
+      document.querySelectorAll('#backtest .interactive-chart-stage, #in-sample .interactive-chart-stage').forEach((stage) => {
         const fallback = document.createElement('p');
         fallback.className = 'method-note';
         fallback.textContent = 'Interactive data temporarily unavailable.';

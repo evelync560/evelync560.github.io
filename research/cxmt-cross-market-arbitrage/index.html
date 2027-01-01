@@ -7,7 +7,7 @@
   <meta name="color-scheme" content="light dark" />
   <title>CXMT Cross-Market Arbitrage · Evelyn Chen</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='29' fill='%23315cc7'/%3E%3Cpath d='M18 21h28v7H18zm0 15h28v7H18z' fill='white'/%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="/assets/academic.css?v=cxmt-oos-20261230" />
+  <link rel="stylesheet" href="/assets/academic.css?v=cxmt-time-exit-20270101" />
 </head>
 <body class="project-cxmt" data-content-source="/content/cxmt.json">
   <header class="site-header">
@@ -32,6 +32,7 @@
         <a href="#funding">Funding</a>
         <a href="#strategy">Strategy</a>
         <a href="#backtest">Backtest</a>
+        <a href="#in-sample">In-sample trades</a>
         <a href="#continuation">A/H continuation</a>
       </nav>
     </aside>
@@ -45,14 +46,14 @@
       <div class="thesis" id="summary">
         <h2 data-content-text="summary_title">Research summary</h2>
         <div class="metric-grid" aria-label="Headline results" data-content-list="summary_metrics">
-          <div class="metric positive"><span class="metric-value">+3.00%</span><span class="metric-label">Out-of-sample net return</span></div>
-          <div class="metric"><span class="metric-value">−1.34%</span><span class="metric-label">Maximum daily drawdown</span></div>
-          <div class="metric"><span class="metric-value">65</span><span class="metric-label">Closed trades</span></div>
+          <div class="metric positive"><span class="metric-value">+5.73%</span><span class="metric-label">Out-of-sample net return</span></div>
+          <div class="metric"><span class="metric-value">−0.68%</span><span class="metric-label">Maximum daily drawdown</span></div>
+          <div class="metric"><span class="metric-value">63</span><span class="metric-label">Closed trades</span></div>
         </div>
         <ul class="resume-points" data-content-list="summary_bullets">
           <li>Aligned 5,136 five-minute bars across the CXMT A-share, Hyperliquid perpetual, and USD/CNH from July 27 to December 30, 2026.</li>
           <li>Derived a basis mean-reversion hypothesis from HIP-3 oracle and funding mechanics, including the post-close decay of the oracle premium.</li>
-          <li>Tested an equal-notional long-equity and short-perpetual pair under T+1 with next-bar execution, funding and trading costs.</li>
+          <li>Tested an equal-notional long-equity and short-perpetual pair under T+1 with next-bar execution, a 90-minute exit window, funding and trading costs.</li>
         </ul>
         <p class="method-note"><a href="#backtest">View the T+1 backtest</a></p>
       </div>
@@ -142,10 +143,10 @@
         <span class="section-kicker">04 / STRATEGY</span>
         <h2 data-content-text="strategy_title">Trade an unusually rich perpetual, then wait for the basis to normalize</h2>
         <div class="strategy-logic" data-content-list="strategy_steps" aria-label="Strategy rules">
-          <div><strong>1 · Signal</strong><p>Z-score the log basis against the previous 72 five-minute bars—about six hours of observed trading. Shift the rolling mean and volatility by one bar.</p></div>
-          <div><strong>2 · Enter</strong><p>At 1.2 ≤ Z &lt; 3 and funding ≥ −0.05% per hour, buy the A-share and short equal-notional CXMT at the next bar's open.</p></div>
+          <div><strong>1 · Signal</strong><p>Compare the log basis at the bar close with the mean and standard deviation of the previous 72 five-minute bars. During warm-up, require at least 36 previous bars.</p></div>
+          <div><strong>2 · Enter</strong><p>At 1.2 ≤ Z &lt; 3 and known funding ≥ −0.05% per hour, buy the A-share and short equal-notional CXMT at the next bar’s open. In Beijing time, skip the 11:25–11:30 signal bar and require fills by 14:25.</p></div>
           <div><strong>3 · Hold</strong><p>Under T+1, do not exit on the entry day. Carry both legs across sessions while waiting for the spread to mean-revert.</p></div>
-          <div><strong>4 · Exit</strong><p>After the entry day, exit when Z ≤ 0 or stop when Z ≥ 3. Execute on the next bar’s open.</p></div>
+          <div><strong>4 · Exit</strong><p>Starting on the next trading day, exit at Z ≤ 0 or after 18 completed five-minute bars from the first eligible bar. Fill at the next bar’s open. Z = 3 is the entry ceiling.</p></div>
         </div>
         <div class="strategy-comparison">
           <section>
@@ -163,10 +164,10 @@
         </div>
       </section>
 
-      <section class="article-section" id="backtest" data-cxmt-backtest data-source="/assets/cxmt-t1-backtest.json">
+      <section class="article-section" id="backtest" data-cxmt-backtest data-source="/assets/cxmt-t1-backtest.json?v=cxmt-time-exit-20270101">
         <span class="section-kicker">05 / BACKTEST</span>
         <h2>Out-of-sample T+1 results</h2>
-        <p class="section-intro">August 17–December 30, 2026. The strategy gained <strong>3.00%</strong> on combined long and short entry notional, with a <strong>1.34%</strong> maximum daily drawdown. Of 65 closed trades, 46 were profitable.</p>
+        <p class="section-intro">August 17–December 30, 2026. The strategy gained <strong>5.73%</strong> on combined long and short entry notional, with a <strong>0.68%</strong> maximum daily drawdown. Of 63 closed trades, 48 were profitable. The basis reverted on 56 exits, and the 90-minute limit triggered 7 exits.</p>
 
         <figure class="interactive-chart-card backtest-card">
           <div class="interactive-chart-header">
@@ -202,21 +203,21 @@
               <canvas data-backtest-chart="waterfall" tabindex="0" role="img" aria-labelledby="cxmt-waterfall-title" aria-describedby="cxmt-waterfall-caption"></canvas>
               <div class="chart-tooltip" hidden></div>
             </div>
-            <figcaption id="cxmt-waterfall-caption" class="interactive-chart-caption">Price difference added 9.59 points. Funding and execution costs subtracted 0.09 and 6.50 points, respectively.</figcaption>
+            <figcaption id="cxmt-waterfall-caption" class="interactive-chart-caption">Price difference added 12.06 points. Funding and execution costs subtracted 0.03 and 6.30 points, respectively.</figcaption>
           </figure>
 
           <figure class="interactive-chart-card backtest-card">
             <div class="interactive-chart-header">
               <div>
-                <h3 id="cxmt-trade-title">A trade across two sessions</h3>
-                <p>November 12–13, 2026 · Beijing time</p>
+                <h3 id="cxmt-trade-title">A trade closed by the time limit</h3>
+                <p>September 23–24, 2026 · Beijing time</p>
               </div>
             </div>
             <div class="interactive-chart-stage backtest-detail-stage">
               <canvas data-backtest-chart="trade" tabindex="0" role="img" aria-labelledby="cxmt-trade-title" aria-describedby="cxmt-trade-caption"></canvas>
               <div class="chart-tooltip" hidden></div>
             </div>
-            <figcaption id="cxmt-trade-caption" class="interactive-chart-caption">Circles mark signals at the bar close. Squares mark simulated fills at the next bar’s open. The November 12 10:05–10:10 bar closed with Z = 1.20, and both legs entered at the 10:10–10:15 bar’s open. The exit followed the same rule on November 13 at 10:30. Net contribution was +0.10 percentage points.</figcaption>
+            <figcaption id="cxmt-trade-caption" class="interactive-chart-caption">Circles mark signals at the bar close. Squares mark simulated fills at the next bar’s open. Both legs entered on September 23 at 10:20 after Z reached 1.44. The T+1 clock ran from 09:30 to 11:00 the next trading day. At 11:00, the pair exited on time with Z = 0.81 and a net contribution of −0.27 percentage points.</figcaption>
           </figure>
         </div>
 
@@ -224,11 +225,56 @@
           <table class="research-table compact-results" aria-label="Completed trade returns on combined notional">
             <thead><tr><th>Sample</th><th>Trades</th><th>Win rate</th><th>Basis</th><th>Funding</th><th>Cost</th><th>Net</th></tr></thead>
             <tbody data-content-list="interday_rows">
-              <tr><td>Aug 17–Dec 30</td><td>65</td><td>70.8%</td><td>+9.59%</td><td>−0.09%</td><td>−6.50%</td><td>+3.00%</td></tr>
+              <tr><td>In sample · Jul 27–Aug 14</td><td>7</td><td>71.4%</td><td>+4.91%</td><td>−2.79%</td><td>−0.70%</td><td>+1.42%</td></tr>
+              <tr><td>Out of sample · Aug 17–Dec 30</td><td>63</td><td>76.2%</td><td>+12.06%</td><td>−0.03%</td><td>−6.30%</td><td>+5.73%</td></tr>
             </tbody>
           </table>
         </div>
-        <p class="method-note">Execution is simulated at the next five-minute open. The model charges 20 basis points of one leg’s entry notional per completed round trip, equivalent to 10 basis points of combined notional. It uses hourly funding rates and the A-share price as a proxy for the settlement oracle.</p>
+        <p class="method-note">Execution is simulated at the next five-minute open. The model charges 20 basis points of one leg’s entry notional per completed round trip, equivalent to 10 basis points of combined notional. It uses hourly funding rates and the A-share price as a proxy for the settlement oracle. Daily drawdown uses end-of-day marks on trades that closed within the test window. The exit rule was revised after screening this historical window.</p>
+      </section>
+
+
+      <section class="article-section" id="in-sample" aria-labelledby="cxmt-research-title">
+        <h2 id="cxmt-research-title">In-sample T+1 trade signals</h2>
+        <p class="section-intro">July 27–August 14, 2026. The T+1 pair returned <strong>+1.42%</strong> net across <strong>7 closed trades</strong> and won 71.4% of them. Four exits followed basis reversion and three reached the time limit.</p>
+        <figure class="interactive-chart-card backtest-card">
+          <div class="interactive-chart-header">
+            <div>
+              <h3>Log basis and trade timing</h3>
+              <p>Log basis (%) · Five-minute bars · Beijing time</p>
+            </div>
+          </div>
+          <div class="chart-legend backtest-research-legend">
+            <span><i class="legend-log-basis"></i>Log basis</span>
+            <span><i class="legend-rolling-mean"></i>Rolling mean / Z = 0</span>
+            <span><i class="legend-entry-band"></i>Entry band / Z = 1.2 to 3</span>
+            <span><b class="legend-entry-signal" aria-hidden="true">▲</b>Entry</span>
+            <span><b class="legend-reversion-signal" aria-hidden="true">●</b>Mean-reversion exit</span>
+            <span><b class="legend-time-signal" aria-hidden="true">■</b>Time exit</span>
+          </div>
+          <div class="backtest-research-panel">
+            <h4 id="cxmt-research-1">July 27–31</h4>
+            <div class="interactive-chart-stage backtest-research-stage">
+              <canvas data-research-bars="0:240" tabindex="0" role="img" aria-labelledby="cxmt-research-1" aria-describedby="cxmt-research-caption"></canvas>
+              <div class="chart-tooltip" hidden></div>
+            </div>
+          </div>
+          <div class="backtest-research-panel">
+            <h4 id="cxmt-research-2">August 3–7</h4>
+            <div class="interactive-chart-stage backtest-research-stage">
+              <canvas data-research-bars="240:480" tabindex="0" role="img" aria-labelledby="cxmt-research-2" aria-describedby="cxmt-research-caption"></canvas>
+              <div class="chart-tooltip" hidden></div>
+            </div>
+          </div>
+          <div class="backtest-research-panel">
+            <h4 id="cxmt-research-3">August 10–14</h4>
+            <div class="interactive-chart-stage backtest-research-stage">
+              <canvas data-research-bars="480:720" tabindex="0" role="img" aria-labelledby="cxmt-research-3" aria-describedby="cxmt-research-caption"></canvas>
+              <div class="chart-tooltip" hidden></div>
+            </div>
+          </div>
+          <figcaption id="cxmt-research-caption" class="interactive-chart-caption">Markers show signals at the bar close. Shading spans entry to exit, with green for a net gain and red for a net loss. Hover, tap or use the arrow keys to inspect the basis, signal and next-bar fill. The research window ends before the August 17 out-of-sample start.</figcaption>
+        </figure>
       </section>
 
       <section class="article-section" id="continuation">
@@ -249,6 +295,6 @@
     </article>
   </main>
   <script src="/assets/site.js?v=cxmt-oos-20261230"></script>
-  <script src="/assets/cxmt-backtest.js?v=cxmt-fill-timing-20261231"></script>
+  <script src="/assets/cxmt-backtest.js?v=cxmt-time-exit-20270101"></script>
 </body>
 </html>

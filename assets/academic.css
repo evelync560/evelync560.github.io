@@ -614,6 +614,15 @@ dialog img { width: 100%; height: auto; }
 .backtest-card { margin-inline: 0; }
 .backtest-nav-stage { height: clamp(300px, 43vw, 407px); }
 .backtest-detail-stage { height: 256px; }
+.backtest-research-panel { margin-top: 12px; }
+.backtest-research-panel h4 { margin: 0; font-size: .74rem; }
+.backtest-research-stage { height: clamp(160px, 22vw, 215px); }
+.backtest-research-legend .legend-log-basis { background: var(--ink); }
+.backtest-research-legend .legend-rolling-mean { background: var(--muted); }
+.backtest-research-legend .legend-entry-band { background: repeating-linear-gradient(90deg, var(--positive) 0 4px, transparent 4px 6px); }
+.legend-entry-signal { color: var(--positive); }
+.legend-reversion-signal { color: var(--accent); }
+.legend-time-signal { color: var(--negative); }
 .backtest-chart-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
