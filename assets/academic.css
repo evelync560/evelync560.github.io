@@ -616,8 +616,28 @@ dialog img { width: 100%; height: auto; }
 .backtest-in-sample h2 { margin-bottom: 8px; }
 .backtest-in-sample .backtest-card { margin-top: 12px; padding-top: 12px; }
 .backtest-card { margin-inline: 0; }
-.backtest-nav-stage { height: clamp(300px, 43vw, 407px); }
-.backtest-detail-stage { height: 256px; }
+.backtest-performance-card { padding-top: 13px; }
+.backtest-performance-stage { height: clamp(175px, 24vw, 215px); }
+.backtest-performance-benchmark {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 5px;
+}
+.backtest-performance-benchmark button {
+  padding: 2px 0;
+  border: 0;
+  color: var(--accent);
+  background: transparent;
+  font-size: .66rem;
+  cursor: pointer;
+}
+.backtest-performance-benchmark button:hover,
+.backtest-performance-benchmark button:focus-visible { text-decoration: underline; }
+.backtest-performance-benchmark .chart-legend { margin: 0; }
+.backtest-performance-benchmark [hidden] { display: none; }
+.backtest-performance-benchmark:has(button[hidden]) { display: none; }
+.backtest-performance-card .interactive-chart-caption { padding-top: 7px; }
 .backtest-in-sample .backtest-research-units { margin: 0; color: var(--muted); font-size: .67rem; }
 .backtest-research-legend { gap: 5px 11px; margin: 6px 0 0; }
 .backtest-research-grid {

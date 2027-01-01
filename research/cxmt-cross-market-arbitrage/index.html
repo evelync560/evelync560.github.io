@@ -7,7 +7,7 @@
   <meta name="color-scheme" content="light dark" />
   <title>CXMT Cross-Market Arbitrage · Evelyn Chen</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='29' fill='%23315cc7'/%3E%3Cpath d='M18 21h28v7H18zm0 15h28v7H18z' fill='white'/%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="/assets/academic.css?v=cxmt-trade-zscore-20270101" />
+  <link rel="stylesheet" href="/assets/academic.css?v=cxmt-performance-compact-20270101" />
 </head>
 <body class="project-cxmt" data-content-source="/content/cxmt.json">
   <header class="site-header">
@@ -210,39 +210,34 @@
           <h2 id="cxmt-oos-title">Out-of-sample T+1 results</h2>
           <p class="section-intro">August 17–December 30, 2026. The strategy gained <strong>5.73%</strong> on combined long and short entry notional, with a <strong>0.68%</strong> maximum daily drawdown. Of 63 closed trades, 48 were profitable. The basis reverted on 56 exits, and the 90-minute limit triggered 7 exits.</p>
 
-          <figure class="interactive-chart-card backtest-card">
+          <figure class="interactive-chart-card backtest-card backtest-performance-card" data-cxmt-performance aria-labelledby="cxmt-performance-title">
             <div class="interactive-chart-header">
               <div>
-                <h3 id="cxmt-nav-title">Cumulative net return and drawdown</h3>
-                <p>Daily close · Simple returns on combined notional</p>
+                <h3 id="cxmt-performance-title">Performance</h3>
+                <p data-performance-details>Daily cumulative net return · Combined notional</p>
               </div>
-              <div class="chart-range-controls" role="group" aria-label="Benchmark visibility">
-                <button type="button" data-cxmt-benchmark aria-pressed="false">Show A-share buy and hold</button>
+              <div class="chart-range-controls" role="group" aria-label="Performance chart view">
+                <button type="button" data-performance-view="returns" aria-pressed="true">Net return</button>
+                <button type="button" data-performance-view="drawdown" aria-pressed="false">Drawdown</button>
+                <button type="button" data-performance-view="attribution" aria-pressed="false">Return breakdown</button>
               </div>
             </div>
-            <div class="chart-legend">
-              <span><i class="legend-strategy"></i>T+1 pair</span>
-              <span data-cxmt-benchmark-legend hidden><i class="legend-benchmark"></i>A-share buy and hold</span>
+            <div class="backtest-performance-benchmark">
+              <button type="button" data-cxmt-benchmark aria-pressed="false" aria-label="A-share buy-and-hold benchmark">A-share benchmark</button>
+              <div class="chart-legend" data-cxmt-benchmark-legend hidden>
+                <span><i class="legend-strategy"></i>T+1 pair</span>
+                <span><i class="legend-benchmark"></i>A-share</span>
+              </div>
             </div>
-            <div class="interactive-chart-stage backtest-nav-stage">
-              <canvas data-backtest-chart="nav" tabindex="0" role="img" aria-labelledby="cxmt-nav-title" aria-describedby="cxmt-nav-caption"></canvas>
+            <div class="interactive-chart-stage backtest-performance-stage">
+              <canvas data-backtest-chart="nav" tabindex="0" role="img" aria-label="Daily cumulative net return" aria-describedby="cxmt-performance-caption"></canvas>
               <div class="chart-tooltip" hidden></div>
             </div>
-            <figcaption id="cxmt-nav-caption" class="interactive-chart-caption">Hover, tap or use the arrow keys to inspect daily values. The December 30 position still open at the cutoff is excluded. The benchmark holds the A-share over the same dates.</figcaption>
-          </figure>
-
-          <figure class="interactive-chart-card backtest-card">
-            <div class="interactive-chart-header">
-              <div>
-                <h3 id="cxmt-waterfall-title">Where the return came from</h3>
-                <p>Contribution to net return in percentage points</p>
-              </div>
-            </div>
-            <div class="interactive-chart-stage backtest-detail-stage">
-              <canvas data-backtest-chart="waterfall" tabindex="0" role="img" aria-labelledby="cxmt-waterfall-title" aria-describedby="cxmt-waterfall-caption"></canvas>
+            <div class="interactive-chart-stage backtest-performance-stage" hidden>
+              <canvas data-backtest-chart="waterfall" tabindex="0" role="img" aria-label="Return breakdown" aria-describedby="cxmt-performance-caption"></canvas>
               <div class="chart-tooltip" hidden></div>
             </div>
-            <figcaption id="cxmt-waterfall-caption" class="interactive-chart-caption">Price difference added 12.06 points. Funding and execution costs subtracted 0.03 and 6.30 points, respectively.</figcaption>
+            <figcaption id="cxmt-performance-caption" class="interactive-chart-caption">Hover, tap, or use the arrow keys to inspect values. The open December 30 position is excluded.</figcaption>
           </figure>
 
           <figure class="interactive-chart-card backtest-card backtest-candle-card" id="trade-example" aria-labelledby="cxmt-trade-title" data-cxmt-trade-example>
@@ -326,6 +321,6 @@
     </article>
   </main>
   <script src="/assets/site.js?v=cxmt-oos-20261230"></script>
-  <script src="/assets/cxmt-backtest.js?v=cxmt-trade-zscore-20270101"></script>
+  <script src="/assets/cxmt-backtest.js?v=cxmt-performance-compact-20270101"></script>
 </body>
 </html>

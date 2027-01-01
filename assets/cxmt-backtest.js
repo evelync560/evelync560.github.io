@@ -164,63 +164,81 @@
     };
   }
 
-  function equityChart(canvas, rows) {
-    const benchmark = section.querySelector('[data-cxmt-benchmark]');
-    let showBenchmark = false;
-    const render = chartFrame(canvas, ({ ctx, width, height, color, active }) => {
-      const left = 49, right = width - 12, top = 30, lower = Math.round(height * .71), bottom = height - 26;
-      const layout = seriesGeometry(rows, left, right, (r) => ({
-        title: r[0],
-        rows: [['Pair net return', signed(r[1]) + '%'], ['Pair drawdown', number(r[2]) + '%'],
-          ...(showBenchmark ? [['A-share return', signed(r[3]) + '%'], ['A-share drawdown', number(r[4]) + '%']] : [])],
+  function equityChart(canvas, rows, settings) {
+    return chartFrame(canvas, ({ ctx, width, height, color, active }) => {
+      const { drawdown, showBenchmark } = settings();
+      const column = drawdown ? 2 : 1;
+      const alternate = column + 2;
+      const formatValue = drawdown ? number : signed;
+      const left = 48, right = width - 19, top = 12, bottom = height - 25;
+      const layout = seriesGeometry(rows, left, right, (row) => ({
+        title: row[0],
+        rows: [
+          [drawdown ? 'Pair drawdown' : 'Pair net return', formatValue(row[column]) + '%'],
+          ...(showBenchmark ? [[drawdown ? 'A-share drawdown' : 'A-share return', formatValue(row[alternate]) + '%']] : []),
+        ],
       }));
       const x = layout.x;
-      const scale = (col, alt, maxPad, step) => {
-        const values = rows.flatMap((r) => showBenchmark ? [r[col], r[alt]] : [r[col]]);
-        return [Math.floor(Math.min(0, ...values) / step) * step || -step,
-          maxPad ? Math.ceil(Math.max(step, ...values) / step) * step : 0];
-      };
-      const step = showBenchmark ? 10 : 1;
-      const yNet = plotGrid(ctx, { left, right, top, bottom: lower - 39 }, scale(1, 3, true, step), color,
-        (v) => number(v, showBenchmark ? 0 : 1) + '%');
-      const yDd = plotGrid(ctx, { left, right, top: lower, bottom }, scale(2, 4, false, showBenchmark ? 10 : .5), color,
-        (v) => number(v, showBenchmark ? 0 : 1) + '%');
-      series(ctx, rows, 1, x, yNet, color.accent);
-      series(ctx, rows, 2, x, yDd, color.accent, { area: true });
-      if (showBenchmark) {
-        series(ctx, rows, 3, x, yNet, color.muted, { dash: [5, 4] });
-        series(ctx, rows, 4, x, yDd, color.muted, { dash: [5, 4] });
-      }
+      const values = rows.flatMap((row) => showBenchmark ? [row[column], row[alternate]] : [row[column]]);
+      const step = showBenchmark ? 10 : drawdown ? .5 : 1;
+      const min = Math.floor(Math.min(0, ...values) / step) * step;
+      const max = drawdown ? 0 : Math.ceil(Math.max(step, ...values) / step) * step;
+      const y = plotGrid(ctx, { left, right, top, bottom }, [min || -step, max], color,
+        (value) => number(value, showBenchmark ? 0 : 1) + '%');
+      series(ctx, rows, column, x, y, color.accent, { area: drawdown });
+      if (showBenchmark) series(ctx, rows, alternate, x, y, color.muted, { dash: [5, 4] });
 
       ctx.fillStyle = color.muted;
-      ctx.textAlign = 'left';
-      ctx.fillText('CUMULATIVE NET RETURN', left, top - 16);
-      ctx.fillText('DRAWDOWN', left, lower - 17);
-      const ticks = width < 460 ? 4 : 6;
       ctx.textAlign = 'center';
+      const ticks = width < 460 ? 4 : 6;
       for (let i = 0; i < ticks; i++) {
         const index = Math.round(i * (rows.length - 1) / (ticks - 1));
         ctx.fillText(dateLabel(rows[index][0]), x(index), bottom + 15);
       }
       if (active >= 0) {
-        const point = rows[active];
         stroke(ctx, x(active), top, x(active), bottom, color.muted, [3, 3]);
-        dot(ctx, x(active), yNet(point[1]), color.accent, color.bg);
-        dot(ctx, x(active), yDd(point[2]), color.accent, color.bg);
-        if (showBenchmark) {
-          dot(ctx, x(active), yNet(point[3]), color.muted, color.bg);
-          dot(ctx, x(active), yDd(point[4]), color.muted, color.bg);
-        }
+        dot(ctx, x(active), y(rows[active][column]), color.accent, color.bg);
+        if (showBenchmark) dot(ctx, x(active), y(rows[active][alternate]), color.muted, color.bg);
       }
       return layout;
     });
+  }
 
+  function performanceChart(figure, nav, attribution) {
+    const daily = figure.querySelector('[data-backtest-chart="nav"]');
+    const waterfall = figure.querySelector('[data-backtest-chart="waterfall"]');
+    const benchmark = figure.querySelector('[data-cxmt-benchmark]');
+    const legend = figure.querySelector('[data-cxmt-benchmark-legend]');
+    const details = figure.querySelector('[data-performance-details]');
+    const controls = [...figure.querySelectorAll('[data-performance-view]')];
+    const description = {
+      returns: 'Daily cumulative net return · Combined notional',
+      drawdown: 'Daily drawdown from the running peak',
+      attribution: 'Contribution to net return · Percentage points',
+    };
+    let view = 'returns';
+    let showBenchmark = false;
+    const dailyRender = equityChart(daily, nav, () => ({ drawdown: view === 'drawdown', showBenchmark }));
+    const breakdownRender = attributionChart(waterfall, attribution);
+
+    controls.forEach((button) => button.addEventListener('click', () => {
+      view = button.dataset.performanceView;
+      const showAttribution = view === 'attribution';
+      for (const control of controls) control.setAttribute('aria-pressed', String(control === button));
+      daily.parentElement.hidden = showAttribution;
+      waterfall.parentElement.hidden = !showAttribution;
+      benchmark.hidden = showAttribution;
+      legend.hidden = showAttribution || !showBenchmark;
+      daily.setAttribute('aria-label', view === 'drawdown' ? 'Daily drawdown' : 'Daily cumulative net return');
+      details.textContent = description[view];
+      if (showAttribution) breakdownRender();
+      else dailyRender();
+    }));
     benchmark.addEventListener('click', () => {
       showBenchmark = !showBenchmark;
       benchmark.setAttribute('aria-pressed', String(showBenchmark));
-      benchmark.textContent = showBenchmark ? 'Hide A-share buy and hold' : 'Show A-share buy and hold';
-      section.querySelector('[data-cxmt-benchmark-legend]').hidden = !showBenchmark;
-      render();
+      legend.hidden = !showBenchmark;
+      dailyRender();
     });
   }
 
@@ -232,7 +250,7 @@
       running = total ? delta : running + delta;
       return { label, short, delta, from, to: running, total };
     });
-    chartFrame(canvas, ({ ctx, width, height, color, active }) => {
+    return chartFrame(canvas, ({ ctx, width, height, color, active }) => {
       const left = 38, right = width - 8, top = 22, bottom = height - 34;
       const band = (right - left) / steps.length;
       const center = (i) => left + (i + .5) * band;
@@ -501,9 +519,7 @@
       return response.json();
     })
     .then(({ nav, attribution, trade, research }) => {
-      const get = (type) => section.querySelector('[data-backtest-chart="' + type + '"]');
-      equityChart(get('nav'), nav);
-      attributionChart(get('waterfall'), attribution);
+      performanceChart(section.querySelector('[data-cxmt-performance]'), nav, attribution);
       tradeChart(section.querySelector('[data-cxmt-trade-example]'), trade);
       document.querySelectorAll('[data-research-bars]').forEach((canvas) => {
         const [first, last] = canvas.dataset.researchBars.split(':').map(Number);
