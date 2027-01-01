@@ -610,13 +610,43 @@ dialog img { width: 100%; height: auto; }
   * { transition: none !important; }
 }
 
-/* CXMT out-of-sample charts */
+/* CXMT backtest charts */
+#backtest { scroll-margin-top: 82px; }
+.backtest-in-sample { margin-bottom: 34px; }
+.backtest-in-sample h2 { margin-bottom: 8px; }
+.backtest-in-sample .backtest-card { margin-top: 12px; padding-top: 12px; }
 .backtest-card { margin-inline: 0; }
 .backtest-nav-stage { height: clamp(300px, 43vw, 407px); }
 .backtest-detail-stage { height: 256px; }
-.backtest-research-panel { margin-top: 12px; }
-.backtest-research-panel h4 { margin: 0; font-size: .74rem; }
-.backtest-research-stage { height: clamp(160px, 22vw, 215px); }
+.backtest-in-sample .backtest-research-units { margin: 0; color: var(--muted); font-size: .67rem; }
+.backtest-research-legend { gap: 5px 11px; margin: 6px 0 0; }
+.backtest-research-grid {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 10px;
+  margin-top: 7px;
+}
+.backtest-research-panel h3 { margin: 0; font-size: .74rem; }
+.backtest-research-stage { height: 150px; }
+.backtest-research-stage canvas { touch-action: auto; }
+.backtest-research-scroll-hint { display: none; }
+@media (max-width: 900px) {
+  .backtest-research-grid {
+    grid-auto-columns: clamp(205px, 82%, 300px);
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: thin;
+    padding: 3px 3px 5px;
+  }
+  .backtest-research-panel { scroll-snap-align: start; }
+  .backtest-research-scroll-hint { display: inline; }
+}
+@media (max-width: 560px) {
+  .backtest-in-sample .section-intro { font-size: .84rem; line-height: 1.5; margin-bottom: 10px; }
+  .backtest-in-sample .interactive-chart-caption { padding-top: 7px; }
+  .backtest-research-stage { height: 136px; }
+}
 .backtest-research-legend .legend-log-basis { background: var(--ink); }
 .backtest-research-legend .legend-rolling-mean { background: var(--muted); }
 .backtest-research-legend .legend-entry-band { background: repeating-linear-gradient(90deg, var(--positive) 0 4px, transparent 4px 6px); }
